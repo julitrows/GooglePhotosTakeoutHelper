@@ -23,7 +23,8 @@ const extraFormats = [
   '-modifié',
   // ES - @Sappstal report
   '-ha editado',
-    // CA - @Sappstal report
+  '-editada',
+  // CA - @Sappstal report
   '-editat',
   // Add more "edited" flags in more languages if you want.
   // They need to be lowercase.

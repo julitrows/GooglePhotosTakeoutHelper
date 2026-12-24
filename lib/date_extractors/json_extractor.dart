@@ -49,13 +49,39 @@ Future<File?> _jsonForFile(File file, {required bool tryhard}) async {
       _removeDigit, // most files with '(digit)' have jsons, so it's last
     ]
   ]) {
-    final jsonFile = File(p.join(dir.path, '${method(name)}.json'));
-    if (await jsonFile.exists()) return jsonFile;
+    for (final jsonName in _jsonNames(method(name))) {
+      final jsonFile = File(p.join(dir.path, jsonName));
+      if (await jsonFile.exists()) return jsonFile;
+    }
   }
   return null;
 }
 
-// if the originally file was uploaded without an extension, 
+const _supplementalSuffix = '.supplemental-metadata';
+
+/// Max length of json file name, without the '.json' itself
+const _maxJsonNameLength = 51 - '.json'.length;
+
+/// All names that json for given [name] can have:
+/// - `image.jpg.json` - the old format
+/// - `image.jpg.supplemental-metadata.json` - the newer one
+/// - `image.jpg.supplemental-me.json` - same, but cut to the length limit.
+///   Not every Takeout cuts it, so we need to check both
+///
+/// If [name] ends with number in brackets (see [_bracketSwap]), it goes after
+/// the suffix: `image.jpg.supplemental-metadata(1).json`
+Iterable<String> _jsonNames(String name) sync* {
+  yield '$name.json';
+  final bracket = RegExp(r'\(\d+\)$').firstMatch(name)?.group(0) ?? '';
+  final full =
+      name.substring(0, name.length - bracket.length) + _supplementalSuffix;
+  yield '$full$bracket.json';
+  if (full.length > _maxJsonNameLength) {
+    yield '${full.substring(0, _maxJsonNameLength)}$bracket.json';
+  }
+}
+
+// if the originally file was uploaded without an extension,
 // (for example, "20030616" (jpg but without ext))
 // it's json won't have the extension ("20030616.json"), but the image
 // itself (after google proccessed it) - will ("20030616.jpg" tadam)

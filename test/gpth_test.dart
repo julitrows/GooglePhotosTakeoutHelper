@@ -134,6 +134,35 @@ AQACEQMRAD8AIcgXf//Z""";
         1422183600 * 1000,
       );
     });
+    test('json with supplemental-metadata names', () async {
+      final dir = await Directory.systemTemp.createTemp('gpth-supplemental');
+      addTearDown(() => dir.delete(recursive: true));
+      // media name: json name
+      final names = {
+        'IMG_1.jpg': 'IMG_1.jpg.supplemental-metadata.json',
+        'IMG_1(1).jpg': 'IMG_1.jpg.supplemental-metadata(1).json',
+        // cut to 51 characters
+        'Screenshot_20250102_101112_some_app.jpg':
+            'Screenshot_20250102_101112_some_app.jpg.supple.json',
+        // too long, but not cut
+        '858454360_1105565248854623_1687003361532743794_n.jpg':
+            '858454360_1105565248854623_1687003361532743794_n.jpg'
+                '.supplemental-metadata.json',
+        'IMG_2-editada.jpg': 'IMG_2.jpg.supplemental-metadata.json',
+      };
+      var time = 1700000000;
+      final expected = <String, int>{};
+      for (final e in names.entries) {
+        expected[e.key] = ++time;
+        await File(join(dir.path, e.value))
+            .writeAsString('{"photoTakenTime": {"timestamp": "$time"}}');
+      }
+      for (final e in expected.entries) {
+        final date = await jsonExtractor(File(join(dir.path, e.key)));
+        expect(date?.millisecondsSinceEpoch, e.value * 1000, reason: e.key);
+      }
+      expect(await jsonExtractor(File(join(dir.path, 'IMG_3.jpg'))), null);
+    });
     test('exif', () async {
       expect(
         (await exifExtractor(imgFileGreen)),
@@ -228,6 +257,11 @@ AQACEQMRAD8AIcgXf//Z""";
       Directory('./Photos from vacation'),
       Directory('/tmp/very-random-omg'),
     ];
+    test('localized year folders', () {
+      expect(isYearFolder(Directory('./Fotos del 2025')), true);
+      expect(isYearFolder(Directory('./Fotos del viaje')), false);
+      expect(isYearFolder(Directory('./2025')), false);
+    });
     setUpAll(() async {
       for (var d in dirs) {
         await d.create();
